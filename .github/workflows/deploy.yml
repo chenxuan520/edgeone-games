@@ -1,0 +1,122 @@
+name: Build & Deploy Games Portal (EdgeOne)
+
+on:
+  push:
+    branches:
+      - main
+  schedule:
+    # Daily at 06:00 Asia/Shanghai (22:00 UTC)
+    - cron: "0 22 * * *"
+  workflow_dispatch:
+    inputs:
+      force:
+        description: "强制重新构建并部署（忽略上游 SHA 变更检查）"
+        type: boolean
+        default: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: edgeone-games-deploy
+  cancel-in-progress: true
+
+jobs:
+  check-updates:
+    runs-on: ubuntu-latest
+    outputs:
+      should_deploy: ${{ steps.check.outputs.should_deploy }}
+    steps:
+      - name: Compare upstream HEAD SHAs with live deployment
+        id: check
+        run: |
+          set -euo pipefail
+          EVENT="${{ github.event_name }}"
+          FORCE="${{ inputs.force }}"
+
+          LASTLINE_REMOTE="$(git ls-remote https://github.com/chenxuan520/last-line.git HEAD | awk '{print $1}')"
+          SEEDCUP_REMOTE="$(git ls-remote https://github.com/chenxuan520/seedcup-web.git HEAD | awk '{print $1}')"
+          CULTURE_REMOTE="$(git ls-remote https://github.com/chenxuan520/culture.git HEAD | awk '{print $1}')"
+
+          echo "Upstream HEAD SHAs:"
+          echo "  last-line:   ${LASTLINE_REMOTE}"
+          echo "  seedcup-web: ${SEEDCUP_REMOTE}"
+          echo "  culture:     ${CULTURE_REMOTE}"
+
+          if [ "${EVENT}" != "schedule" ]; then
+            if [ "${EVENT}" = "workflow_dispatch" ] && [ "${FORCE}" = "false" ]; then
+              echo "Manual run with force=false: checking live build-meta.json..."
+            else
+              echo "Trigger is ${EVENT}: deploying."
+              echo "should_deploy=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+          fi
+
+          LIVE_META="$(curl -fsSL --max-time 15 "https://games.androidftp.top/build-meta.json?t=$(date +%s)" || true)"
+          if [ -z "${LIVE_META}" ]; then
+            echo "Live build-meta.json unavailable: deploying."
+            echo "should_deploy=true" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+
+          LASTLINE_LIVE="$(echo "${LIVE_META}" | jq -r '.repos["last-line"] // ""')"
+          SEEDCUP_LIVE="$(echo "${LIVE_META}" | jq -r '.repos["seedcup-web"] // ""')"
+          CULTURE_LIVE="$(echo "${LIVE_META}" | jq -r '.repos["culture"] // ""')"
+
+          echo "Live deployed SHAs:"
+          echo "  last-line:   ${LASTLINE_LIVE}"
+          echo "  seedcup-web: ${SEEDCUP_LIVE}"
+          echo "  culture:     ${CULTURE_LIVE}"
+
+          if [ "${LASTLINE_REMOTE}" = "${LASTLINE_LIVE}" ] && \
+             [ "${SEEDCUP_REMOTE}" = "${SEEDCUP_LIVE}" ] && \
+             [ "${CULTURE_REMOTE}" = "${CULTURE_LIVE}" ]; then
+            echo "All upstream games are already up to date. Skipping build & deploy."
+            echo "should_deploy=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "Detected upstream update(s). Triggering build & deploy."
+            echo "should_deploy=true" >> "$GITHUB_OUTPUT"
+          fi
+
+  deploy:
+    needs: check-updates
+    if: needs.check-updates.outputs.should_deploy == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout portal repo
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+
+      - name: Setup pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: "10.17.1"
+
+      - name: Build aggregated games portal
+        run: bash scripts/build.sh
+
+      - name: Install EdgeOne CLI
+        run: npm install -g edgeone@latest
+
+      - name: Validate & Deploy to EdgeOne Makers (China Mainland)
+        env:
+          EDGEONE_API_TOKEN: ${{ secrets.EDGEONE_API_TOKEN }}
+          EDGEONE_PAGES_API_REGION: china
+          EDGEONE_PAGES_ZONE_ID: zone-3yllcgojtew2
+        run: |
+          if [ -z "$EDGEONE_API_TOKEN" ]; then
+            echo "::error::Missing repository secret EDGEONE_API_TOKEN"
+            exit 1
+          fi
+          edgeone validate
+          edgeone makers deploy \
+            -n games \
+            -a chinese-mainland \
+            -e production \
+            -t "$EDGEONE_API_TOKEN" \
+            --json

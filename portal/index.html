@@ -1,0 +1,364 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="theme-color" content="#0b1020" />
+  <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
+  <title>国内直连游戏大厅 · AndroidFTP Games</title>
+  <style>
+    :root {
+      --bg: #080d1a;
+      --bg-card: rgba(15, 23, 42, 0.78);
+      --border: rgba(148, 163, 184, 0.16);
+      --border-hover: rgba(56, 189, 248, 0.55);
+      --text: #f1f5f9;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --green: #34d399;
+      --amber: #fbbf24;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      min-height: 100vh;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(ellipse 80% 50% at 15% -10%, rgba(56, 189, 248, 0.16), transparent 60%),
+        radial-gradient(ellipse 65% 45% at 88% 0%, rgba(129, 140, 248, 0.16), transparent 55%),
+        var(--bg);
+      line-height: 1.6;
+      padding: 40px 20px 64px;
+    }
+    .wrap {
+      max-width: 1040px;
+      margin: 0 auto;
+    }
+    header {
+      margin-bottom: 36px;
+    }
+    .badge-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 500;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      color: #7dd3fc;
+    }
+    .pill.green {
+      background: rgba(52, 211, 153, 0.12);
+      border-color: rgba(52, 211, 153, 0.28);
+      color: #6ee7b7;
+    }
+    h1 {
+      font-size: clamp(28px, 4vw, 40px);
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      background: linear-gradient(120deg, #f8fafc 20%, #7dd3fc 65%, #a5b4fc 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      color: transparent;
+      margin-bottom: 10px;
+    }
+    .subtitle {
+      color: var(--muted);
+      font-size: 15px;
+      max-width: 680px;
+    }
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--muted);
+      margin: 34px 0 16px;
+    }
+    .section-title::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+    }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+      gap: 18px;
+    }
+    .card {
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+      padding: 22px;
+      border-radius: 16px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      text-decoration: none;
+      color: inherit;
+      backdrop-filter: blur(12px);
+      transition: transform 0.2s ease, border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .card:hover {
+      transform: translateY(-4px);
+      border-color: var(--border-hover);
+      box-shadow: 0 14px 36px -12px rgba(56, 189, 248, 0.25);
+    }
+    .card-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .card-icon {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      display: grid;
+      place-items: center;
+      font-size: 22px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.22);
+      flex-shrink: 0;
+    }
+    .card-meta {
+      flex: 1;
+      min-width: 0;
+    }
+    .card-title {
+      font-size: 18px;
+      font-weight: 700;
+      color: #f8fafc;
+    }
+    .card-en {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    .card-desc {
+      font-size: 14px;
+      color: #cbd5e1;
+      flex: 1;
+    }
+    .tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tag {
+      font-size: 11px;
+      padding: 2px 8px;
+      border-radius: 6px;
+      background: rgba(148, 163, 184, 0.12);
+      color: #cbd5e1;
+    }
+    .card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding-top: 10px;
+      border-top: 1px solid rgba(148, 163, 184, 0.12);
+      font-size: 13px;
+      color: var(--accent);
+      font-weight: 600;
+    }
+    .card-sha {
+      font-size: 11px;
+      font-weight: 400;
+      color: var(--muted);
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+    footer {
+      margin-top: 48px;
+      padding-top: 20px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+    footer a {
+      color: #94a3b8;
+      text-decoration: none;
+    }
+    footer a:hover {
+      color: var(--accent);
+    }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="badge-row">
+        <span class="pill green">EdgeOne 中国大陆节点直连</span>
+        <span class="pill">免安装 · 浏览器即开即玩</span>
+      </div>
+      <h1>Web 游戏国内加速大厅</h1>
+      <p class="subtitle">
+        精选个人原创开源浏览器游戏，每日自动同步 GitHub 上游构建并部署至国内边缘节点，解决海外站点与模型资源加载慢的问题。
+      </p>
+    </header>
+
+    <div class="section-title">本站聚合游戏（同域秒开）</div>
+    <section class="grid">
+      <a class="card" href="./last-line/">
+        <div class="card-head">
+          <div class="card-icon">🎯</div>
+          <div class="card-meta">
+            <div class="card-title">最后防线</div>
+            <div class="card-en">/last-line/ · 纯单机国内版</div>
+          </div>
+        </div>
+        <p class="card-desc">
+          50 人第一人称 3D 大逃杀 FPS。49 名自主跳伞搜刮的 AI 对手、三张地图（苍岬岛 / 灰炉城 / 烬岚郡），支持键鼠与手机横屏触控。
+        </p>
+        <div class="tags">
+          <span class="tag">Babylon.js 3D</span>
+          <span class="tag">单人免排队</span>
+          <span class="tag">桌面 / 移动端</span>
+        </div>
+        <div class="card-foot">
+          <span>立即空降 →</span>
+          <span class="card-sha" data-repo="last-line">同步中…</span>
+        </div>
+      </a>
+
+      <a class="card" href="./seedcup/">
+        <div class="card-head">
+          <div class="card-icon">💣</div>
+          <div class="card-meta">
+            <div class="card-title">SeedCup 炸弹人竞技场</div>
+            <div class="card-en">/seedcup/ · AI 机器人对战</div>
+          </div>
+        </div>
+        <p class="card-desc">
+          2–4 人策略炸弹人浏览器竞技场，内置规则 Bot、启发式搜索 Bot、6.5 MB 纯神经网络 Bot 与混合 Bot，可人机对战或观战 AI 互搏。
+        </p>
+        <div class="tags">
+          <span class="tag">浏览器神经网络</span>
+          <span class="tag">2-4 人混战</span>
+          <span class="tag">模型国内加速</span>
+        </div>
+        <div class="card-foot">
+          <span>进入竞技场 →</span>
+          <span class="card-sha" data-repo="seedcup-web">同步中…</span>
+        </div>
+      </a>
+
+      <a class="card" href="./culture/">
+        <div class="card-head">
+          <div class="card-icon">🌌</div>
+          <div class="card-meta">
+            <div class="card-title">文明：星火纪元</div>
+            <div class="card-en">/culture/ · 六边形 RTS</div>
+          </div>
+        </div>
+        <p class="card-desc">
+          六边形实时文明策略原型。自由选择阵营、出生点与地图规模，通过城市生产、工人开荒、科研树推进与部队调度摧毁敌方核心城市。
+        </p>
+        <div class="tags">
+          <span class="tag">即时战略</span>
+          <span class="tag">科研与扩张</span>
+          <span class="tag">零等待秒开</span>
+        </div>
+        <div class="card-foot">
+          <span>开启征程 →</span>
+          <span class="card-sha" data-repo="culture">同步中…</span>
+        </div>
+      </a>
+    </section>
+
+    <div class="section-title">更多国内独立站游戏</div>
+    <section class="grid">
+      <a class="card" href="https://xiuxian.androidftp.top/" target="_blank" rel="noopener">
+        <div class="card-head">
+          <div class="card-icon">⚔️</div>
+          <div class="card-meta">
+            <div class="card-title">青岚仙途</div>
+            <div class="card-en">xiuxian.androidftp.top</div>
+          </div>
+        </div>
+        <p class="card-desc">
+          修仙题材 Web 幸存者 Roguelite：36 种法宝、16 部功法、七重秘境、五行灵根与人间宗门，支持 AI 代打、移动端与本地存档。
+        </p>
+        <div class="tags">
+          <span class="tag">修仙幸存者</span>
+          <span class="tag">AI 代打</span>
+          <span class="tag">独立站</span>
+        </div>
+        <div class="card-foot">
+          <span>前往游玩 ↗</span>
+          <span class="card-sha">独立部署</span>
+        </div>
+      </a>
+
+      <a class="card" href="https://avalon.androidftp.top/" target="_blank" rel="noopener">
+        <div class="card-head">
+          <div class="card-icon">🛡️</div>
+          <div class="card-meta">
+            <div class="card-title">阿瓦隆法官</div>
+            <div class="card-en">avalon.androidftp.top</div>
+          </div>
+        </div>
+        <p class="card-desc">
+          线下聚会阿瓦隆桌游辅助审判程序，自动发身份、主持夜晚流程、投票与任务结算，手机扫码直接开局。
+        </p>
+        <div class="tags">
+          <span class="tag">聚会桌游</span>
+          <span class="tag">免登录</span>
+          <span class="tag">独立站</span>
+        </div>
+        <div class="card-foot">
+          <span>打开房间 ↗</span>
+          <span class="card-sha">独立部署</span>
+        </div>
+      </a>
+    </section>
+
+    <footer>
+      <span id="build-info">正在读取同步版本信息…</span>
+      <span>
+        源码聚合：<a href="https://github.com/chenxuan520/edgeone-games" target="_blank" rel="noopener">chenxuan520/edgeone-games</a>
+      </span>
+    </footer>
+  </div>
+
+  <script>
+    fetch("./build-meta.json", { cache: "no-store" })
+      .then((r) => (r.ok ? r.json() : null))
+      .then((meta) => {
+        if (!meta) return;
+        const repos = meta.repos || {};
+        document.querySelectorAll("[data-repo]").forEach((el) => {
+          const key = el.getAttribute("data-repo");
+          const sha = repos[key];
+          el.textContent = sha ? `rev ${sha.slice(0, 7)}` : "";
+        });
+        const info = document.getElementById("build-info");
+        if (info && meta.builtAt) {
+          const d = new Date(meta.builtAt);
+          info.textContent = `最近自动同步：${isNaN(d) ? meta.builtAt : d.toLocaleString("zh-CN", { hour12: false })}`;
+        }
+      })
+      .catch(() => {
+        const info = document.getElementById("build-info");
+        if (info) info.textContent = "EdgeOne Makers 国内加速站";
+      });
+  </script>
+</body>
+</html>
