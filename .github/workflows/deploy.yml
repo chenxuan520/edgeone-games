@@ -37,11 +37,13 @@ jobs:
           LASTLINE_REMOTE="$(git ls-remote https://github.com/chenxuan520/last-line.git HEAD | awk '{print $1}')"
           SEEDCUP_REMOTE="$(git ls-remote https://github.com/chenxuan520/seedcup-web.git HEAD | awk '{print $1}')"
           CULTURE_REMOTE="$(git ls-remote https://github.com/chenxuan520/culture.git HEAD | awk '{print $1}')"
+          GOMOKU_REMOTE="$(git ls-remote https://gitee.com/chenxuan520/game-old.git HEAD | awk '{print $1}')"
 
           echo "Upstream HEAD SHAs:"
           echo "  last-line:   ${LASTLINE_REMOTE}"
           echo "  seedcup-web: ${SEEDCUP_REMOTE}"
           echo "  culture:     ${CULTURE_REMOTE}"
+          echo "  gomoku:      ${GOMOKU_REMOTE}"
 
           if [ "${EVENT}" != "schedule" ]; then
             if [ "${EVENT}" = "workflow_dispatch" ] && [ "${FORCE}" = "false" ]; then
@@ -63,15 +65,18 @@ jobs:
           LASTLINE_LIVE="$(echo "${LIVE_META}" | jq -r '.repos["last-line"] // ""')"
           SEEDCUP_LIVE="$(echo "${LIVE_META}" | jq -r '.repos["seedcup-web"] // ""')"
           CULTURE_LIVE="$(echo "${LIVE_META}" | jq -r '.repos["culture"] // ""')"
+          GOMOKU_LIVE="$(echo "${LIVE_META}" | jq -r '.repos["gomoku"] // ""')"
 
           echo "Live deployed SHAs:"
           echo "  last-line:   ${LASTLINE_LIVE}"
           echo "  seedcup-web: ${SEEDCUP_LIVE}"
           echo "  culture:     ${CULTURE_LIVE}"
+          echo "  gomoku:      ${GOMOKU_LIVE}"
 
           if [ "${LASTLINE_REMOTE}" = "${LASTLINE_LIVE}" ] && \
              [ "${SEEDCUP_REMOTE}" = "${SEEDCUP_LIVE}" ] && \
-             [ "${CULTURE_REMOTE}" = "${CULTURE_LIVE}" ]; then
+             [ "${CULTURE_REMOTE}" = "${CULTURE_LIVE}" ] && \
+             [ "${GOMOKU_REMOTE}" = "${GOMOKU_LIVE}" ]; then
             echo "All upstream games are already up to date. Skipping build & deploy."
             echo "should_deploy=false" >> "$GITHUB_OUTPUT"
           else

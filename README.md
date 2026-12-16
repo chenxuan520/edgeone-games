@@ -12,6 +12,7 @@
 | `/last-line/` | 《最后防线》Last Line | [chenxuan520/last-line](https://github.com/chenxuan520/last-line) | 50 人大逃杀 FPS（纯单机模式 `VITE_MULTIPLAYER_ENABLED=false`） |
 | `/seedcup/` | SeedCup 炸弹人竞技场 | [chenxuan520/seedcup-web](https://github.com/chenxuan520/seedcup-web) | 2–4 人机器人对战（含 6.5 MB 神经网络模型国内加速） |
 | `/culture/` | 《文明：星火纪元》 | [chenxuan520/culture](https://github.com/chenxuan520/culture) | 六边形实时策略 RTS（纯静态） |
+| `/gomoku/` | AlphaZero 五子棋 | [gitee: chenxuan520/game-old](https://gitee.com/chenxuan520/game-old) (`gobang-web/frontend`) | 10 档 AI（含 AlphaZero + 128×12 WebGPU 棋圣），模型与推理引擎已切至 `models.androidftp.top/azgomoku` |
 
 ## 自动同步机制
 

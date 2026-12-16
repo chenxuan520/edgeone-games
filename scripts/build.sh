@@ -35,7 +35,7 @@ fi
 
 echo "=== 0. Cleaning ${DIST_DIR} ==="
 rm -rf "${DIST_DIR}"
-mkdir -p "${DIST_DIR}/last-line" "${DIST_DIR}/seedcup" "${DIST_DIR}/culture"
+mkdir -p "${DIST_DIR}/last-line" "${DIST_DIR}/seedcup" "${DIST_DIR}/culture" "${DIST_DIR}/gomoku"
 mkdir -p "${WORK_DIR}"
 
 clone_or_update() {
@@ -119,8 +119,38 @@ CULTURE_SHA="$(git -C "${CULTURE_DIR}" rev-parse HEAD)"
 cp "${CULTURE_DIR}/index.html" "${DIST_DIR}/culture/"
 cp -r "${CULTURE_DIR}/assets" "${DIST_DIR}/culture/"
 
-# 5. Generate build-meta.json (used by CI scheduled diff check & portal footer)
-echo "=== 5. Writing dist/build-meta.json ==="
+# 5. Copy gomoku (from gitee game-old/gobang-web/frontend, rewrite paths & CN model CDN)
+echo "=== 5. Syncing gomoku (AlphaZero 10-tier AI, CN model CDN) ==="
+GOMOKU_SHA=""
+if [ "${USE_LOCAL}" = true ] && [ -d "${HOME}/self/game-old/gobang-web/frontend" ]; then
+  GOMOKU_REPO_DIR="${HOME}/self/game-old"
+else
+  clone_or_update "game-old" "https://gitee.com/chenxuan520/game-old.git"
+  GOMOKU_REPO_DIR="${WORK_DIR}/game-old"
+fi
+GOMOKU_SHA="$(git -C "${GOMOKU_REPO_DIR}" rev-parse HEAD)"
+cp -r "${GOMOKU_REPO_DIR}/gobang-web/frontend/." "${DIST_DIR}/gomoku/"
+node -e '
+  const fs = require("fs");
+  const path = require("path");
+  const dir = process.argv[1];
+  for (const name of ["index.html", "script.js"]) {
+    const file = path.join(dir, name);
+    let text = fs.readFileSync(file, "utf8");
+    text = text.replaceAll("https://azgomoku.011203.xyz", "https://models.androidftp.top/azgomoku");
+    text = text.replaceAll("/static/", "./");
+    if (name === "index.html") {
+      text = text.replace(
+        "<button id=\"online-mode\" class=\"mode-btn\">联机对战</button>",
+        "<button id=\"online-mode\" class=\"mode-btn hidden\">联机对战</button>"
+      );
+    }
+    fs.writeFileSync(file, text);
+  }
+' "${DIST_DIR}/gomoku"
+
+# 6. Generate build-meta.json (used by CI scheduled diff check & portal footer)
+echo "=== 6. Writing dist/build-meta.json ==="
 PORTAL_SHA="$(git -C "${ROOT_DIR}" rev-parse HEAD 2>/dev/null || echo 'local')"
 BUILT_AT="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
 cat > "${DIST_DIR}/build-meta.json" <<JSON
@@ -130,13 +160,14 @@ cat > "${DIST_DIR}/build-meta.json" <<JSON
   "repos": {
     "last-line": "${LASTLINE_SHA}",
     "seedcup-web": "${SEEDCUP_SHA}",
-    "culture": "${CULTURE_SHA}"
+    "culture": "${CULTURE_SHA}",
+    "gomoku": "${GOMOKU_SHA}"
   }
 }
 JSON
 
-# 6. Verify EdgeOne Makers limits (single file <= 25MB, total files <= 20000)
-echo "=== 6. Verifying output constraints ==="
+# 7. Verify EdgeOne Makers limits (single file <= 25MB, total files <= 20000)
+echo "=== 7. Verifying output constraints ==="
 OVERSIZED="$(find "${DIST_DIR}" -type f -size +25M)"
 if [ -n "${OVERSIZED}" ]; then
   echo "Error: found files exceeding EdgeOne 25MB single-file limit:" >&2
@@ -149,11 +180,11 @@ if [ "${FILE_COUNT}" -gt 20000 ]; then
   exit 1
 fi
 echo "Total files: ${FILE_COUNT}"
-du -sh "${DIST_DIR}" "${DIST_DIR}/last-line" "${DIST_DIR}/seedcup" "${DIST_DIR}/culture"
+du -sh "${DIST_DIR}/last-line" "${DIST_DIR}/seedcup" "${DIST_DIR}/culture" "${DIST_DIR}/gomoku" "${DIST_DIR}"
 cat "${DIST_DIR}/build-meta.json"
 
 if command -v edgeone >/dev/null 2>&1; then
-  echo "=== 7. Validating edgeone.json ==="
+  echo "=== 8. Validating edgeone.json ==="
   (cd "${ROOT_DIR}" && edgeone validate)
 fi
 

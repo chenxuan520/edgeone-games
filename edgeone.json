@@ -15,6 +15,11 @@
       "source": "/culture",
       "destination": "/culture/",
       "statusCode": 301
+    },
+    {
+      "source": "/gomoku",
+      "destination": "/gomoku/",
+      "statusCode": 301
     }
   ],
   "headers": [
@@ -40,6 +45,12 @@
       "source": "/seedcup/models/*",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=31536000, immutable" }
+      ]
+    },
+    {
+      "source": "/gomoku/master_model.json",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=86400" }
       ]
     }
   ],
