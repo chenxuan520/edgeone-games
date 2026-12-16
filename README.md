@@ -13,6 +13,7 @@
 | `/seedcup/` | SeedCup 炸弹人竞技场 | [chenxuan520/seedcup-web](https://github.com/chenxuan520/seedcup-web) | 2–4 人机器人对战（含 6.5 MB 神经网络模型国内加速） |
 | `/culture/` | 《文明：星火纪元》 | [chenxuan520/culture](https://github.com/chenxuan520/culture) | 六边形实时策略 RTS（纯静态） |
 | `/gomoku/` | AlphaZero 五子棋 | [gitee: chenxuan520/game-old](https://gitee.com/chenxuan520/game-old) (`gobang-web/frontend`) | 10 档 AI（含 AlphaZero + 128×12 WebGPU 棋圣），模型与推理引擎已切至 `models.androidftp.top/azgomoku` |
+| `/snake/` | 贪吃蛇大作战 | [gitee: chenxuan520/game-old](https://gitee.com/chenxuan520/game-old) (`snake/`) | 普通 / 地狱模式 + 技能点系统 + 浏览器端 DAgger 神经网络托管 AI |
 
 ## 自动同步机制
 

@@ -20,6 +20,11 @@
       "source": "/gomoku",
       "destination": "/gomoku/",
       "statusCode": 301
+    },
+    {
+      "source": "/snake",
+      "destination": "/snake/",
+      "statusCode": 301
     }
   ],
   "headers": [
@@ -49,6 +54,12 @@
     },
     {
       "source": "/gomoku/master_model.json",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=86400" }
+      ]
+    },
+    {
+      "source": "/snake/ai/model.json",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=86400" }
       ]

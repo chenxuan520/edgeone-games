@@ -35,7 +35,7 @@ fi
 
 echo "=== 0. Cleaning ${DIST_DIR} ==="
 rm -rf "${DIST_DIR}"
-mkdir -p "${DIST_DIR}/last-line" "${DIST_DIR}/seedcup" "${DIST_DIR}/culture" "${DIST_DIR}/gomoku"
+mkdir -p "${DIST_DIR}/last-line" "${DIST_DIR}/seedcup" "${DIST_DIR}/culture" "${DIST_DIR}/gomoku" "${DIST_DIR}/snake/ai"
 mkdir -p "${WORK_DIR}"
 
 clone_or_update() {
@@ -149,6 +149,11 @@ node -e '
   }
 ' "${DIST_DIR}/gomoku"
 
+# 5.1 Copy snake (runtime files only from same game-old repo)
+echo "=== 5.1 Syncing snake (pure static + DAgger NN AI) ==="
+cp "${GOMOKU_REPO_DIR}/snake/index.html" "${GOMOKU_REPO_DIR}/snake/style.css" "${GOMOKU_REPO_DIR}/snake/script.js" "${DIST_DIR}/snake/"
+cp "${GOMOKU_REPO_DIR}/snake/ai/snake_nn_ai.js" "${GOMOKU_REPO_DIR}/snake/ai/model.json" "${DIST_DIR}/snake/ai/"
+
 # 6. Generate build-meta.json (used by CI scheduled diff check & portal footer)
 echo "=== 6. Writing dist/build-meta.json ==="
 PORTAL_SHA="$(git -C "${ROOT_DIR}" rev-parse HEAD 2>/dev/null || echo 'local')"
@@ -180,7 +185,7 @@ if [ "${FILE_COUNT}" -gt 20000 ]; then
   exit 1
 fi
 echo "Total files: ${FILE_COUNT}"
-du -sh "${DIST_DIR}/last-line" "${DIST_DIR}/seedcup" "${DIST_DIR}/culture" "${DIST_DIR}/gomoku" "${DIST_DIR}"
+du -sh "${DIST_DIR}/last-line" "${DIST_DIR}/seedcup" "${DIST_DIR}/culture" "${DIST_DIR}/gomoku" "${DIST_DIR}/snake" "${DIST_DIR}"
 cat "${DIST_DIR}/build-meta.json"
 
 if command -v edgeone >/dev/null 2>&1; then
