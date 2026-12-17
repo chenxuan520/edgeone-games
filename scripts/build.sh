@@ -35,7 +35,7 @@ fi
 
 echo "=== 0. Cleaning ${DIST_DIR} ==="
 rm -rf "${DIST_DIR}"
-mkdir -p "${DIST_DIR}/last-line" "${DIST_DIR}/seedcup" "${DIST_DIR}/culture" "${DIST_DIR}/gomoku" "${DIST_DIR}/snake/ai"
+mkdir -p "${DIST_DIR}/last-line" "${DIST_DIR}/seedcup" "${DIST_DIR}/culture" "${DIST_DIR}/gomoku" "${DIST_DIR}/snake/ai" "${DIST_DIR}/mc"
 mkdir -p "${WORK_DIR}"
 
 clone_or_update() {
@@ -154,6 +154,14 @@ echo "=== 5.1 Syncing snake (pure static + DAgger NN AI) ==="
 cp "${GOMOKU_REPO_DIR}/snake/index.html" "${GOMOKU_REPO_DIR}/snake/style.css" "${GOMOKU_REPO_DIR}/snake/script.js" "${DIST_DIR}/snake/"
 cp "${GOMOKU_REPO_DIR}/snake/ai/snake_nn_ai.js" "${GOMOKU_REPO_DIR}/snake/ai/model.json" "${DIST_DIR}/snake/ai/"
 
+# 5.2 Fetch EaglercraftX 1.8 Offline HTML (14.6 MB single-file Minecraft 1.8)
+echo "=== 5.2 Syncing MineCraft 1.8 Offline (EaglercraftX) ==="
+MC_CACHE="${WORK_DIR}/EaglercraftX_1.8_u29_Offline_Signed.html"
+if [ ! -s "${MC_CACHE}" ]; then
+  curl -fsSL --retry 3 --max-time 120 "http://cdn.androidftp.top/mc/EaglercraftX_1.8_u29_Offline_Signed.html" -o "${MC_CACHE}"
+fi
+cp "${MC_CACHE}" "${DIST_DIR}/mc/index.html"
+
 # 6. Generate build-meta.json (used by CI scheduled diff check & portal footer)
 echo "=== 6. Writing dist/build-meta.json ==="
 PORTAL_SHA="$(git -C "${ROOT_DIR}" rev-parse HEAD 2>/dev/null || echo 'local')"
@@ -185,7 +193,7 @@ if [ "${FILE_COUNT}" -gt 20000 ]; then
   exit 1
 fi
 echo "Total files: ${FILE_COUNT}"
-du -sh "${DIST_DIR}/last-line" "${DIST_DIR}/seedcup" "${DIST_DIR}/culture" "${DIST_DIR}/gomoku" "${DIST_DIR}/snake" "${DIST_DIR}"
+du -sh "${DIST_DIR}/last-line" "${DIST_DIR}/seedcup" "${DIST_DIR}/culture" "${DIST_DIR}/gomoku" "${DIST_DIR}/snake" "${DIST_DIR}/mc" "${DIST_DIR}"
 cat "${DIST_DIR}/build-meta.json"
 
 if command -v edgeone >/dev/null 2>&1; then

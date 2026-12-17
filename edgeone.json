@@ -25,6 +25,11 @@
       "source": "/snake",
       "destination": "/snake/",
       "statusCode": 301
+    },
+    {
+      "source": "/mc",
+      "destination": "/mc/",
+      "statusCode": 301
     }
   ],
   "headers": [
@@ -62,6 +67,12 @@
       "source": "/snake/ai/model.json",
       "headers": [
         { "key": "Cache-Control", "value": "public, max-age=86400" }
+      ]
+    },
+    {
+      "source": "/mc/index.html",
+      "headers": [
+        { "key": "Cache-Control", "value": "public, max-age=604800" }
       ]
     }
   ],
