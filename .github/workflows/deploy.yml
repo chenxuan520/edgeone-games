@@ -34,10 +34,24 @@ jobs:
           EVENT="${{ github.event_name }}"
           FORCE="${{ inputs.force }}"
 
-          LASTLINE_REMOTE="$(git ls-remote https://github.com/chenxuan520/last-line.git HEAD | awk '{print $1}')"
-          SEEDCUP_REMOTE="$(git ls-remote https://github.com/chenxuan520/seedcup-web.git HEAD | awk '{print $1}')"
-          CULTURE_REMOTE="$(git ls-remote https://github.com/chenxuan520/culture.git HEAD | awk '{print $1}')"
-          GOMOKU_REMOTE="$(git ls-remote https://gitee.com/chenxuan520/game-old.git HEAD | awk '{print $1}')"
+          retry_ls_remote() {
+            local url="$1"
+            for i in 1 2 3; do
+              local out
+              if out="$(git ls-remote "${url}" HEAD 2>/dev/null | awk '{print $1}')" && [ -n "${out}" ]; then
+                echo "${out}"
+                return 0
+              fi
+              echo "git ls-remote ${url} attempt ${i} failed; retrying in 5s..." >&2
+              sleep 5
+            done
+            return 1
+          }
+
+          LASTLINE_REMOTE="$(retry_ls_remote https://github.com/chenxuan520/last-line.git)"
+          SEEDCUP_REMOTE="$(retry_ls_remote https://github.com/chenxuan520/seedcup-web.git)"
+          CULTURE_REMOTE="$(retry_ls_remote https://github.com/chenxuan520/culture.git)"
+          GOMOKU_REMOTE="$(retry_ls_remote https://gitee.com/chenxuan520/game-old.git)"
 
           echo "Upstream HEAD SHAs:"
           echo "  last-line:   ${LASTLINE_REMOTE}"
@@ -106,7 +120,15 @@ jobs:
         run: bash scripts/build.sh
 
       - name: Install EdgeOne CLI
-        run: npm install -g edgeone@latest
+        run: |
+          for i in 1 2 3; do
+            if npm install -g edgeone@latest; then
+              exit 0
+            fi
+            echo "Install EdgeOne CLI attempt ${i}/3 failed; retrying in 10s..." >&2
+            sleep 10
+          done
+          exit 1
 
       - name: Validate & Deploy to EdgeOne Makers (China Mainland)
         env:
@@ -119,9 +141,22 @@ jobs:
             exit 1
           fi
           edgeone validate
-          edgeone makers deploy \
-            -n games \
-            -a chinese-mainland \
-            -e production \
-            -t "$EDGEONE_API_TOKEN" \
-            --json
+          max=5
+          for attempt in $(seq 1 "$max"); do
+            echo "Deploying to EdgeOne Makers (attempt ${attempt}/${max})..."
+            if edgeone makers deploy \
+              -n games \
+              -a chinese-mainland \
+              -e production \
+              -t "$EDGEONE_API_TOKEN" \
+              --json; then
+              exit 0
+            fi
+            if [ "$attempt" -ge "$max" ]; then
+              echo "::error::EdgeOne Makers deployment failed after ${max} attempts."
+              exit 1
+            fi
+            wait_sec=$((attempt * 15))
+            echo "Deploy attempt ${attempt}/${max} failed; retrying in ${wait_sec}s..." >&2
+            sleep "$wait_sec"
+          done
